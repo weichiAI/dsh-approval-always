@@ -1,0 +1,58 @@
+{
+  "name": "dsh-approval-always",
+  "version": "1.1.0",
+  "description": "Adds a session-scoped third choice to DeepSeek Harness tool-approval prompts: allow this and every later approval in the same conversation.",
+  "type": "module",
+  "license": "MIT",
+  "author": "weichiAI",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/weichiAI/dsh-approval-always.git"
+  },
+  "homepage": "https://github.com/weichiAI/dsh-approval-always#readme",
+  "bugs": {
+    "url": "https://github.com/weichiAI/dsh-approval-always/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "approval",
+    "permissions",
+    "productivity"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/smoke.cjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-approval"
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Always allow approvals",
+    "description": "Adds a third choice to tool-approval prompts: \"Always allow\" now covers every later approval in the same conversation. Turn it off from the \"Auto-approve: on\" chip in the composer."
+  }
+}
