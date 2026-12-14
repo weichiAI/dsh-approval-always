@@ -39,7 +39,7 @@ In the Desktop app, use the plugin manager with the same repository reference. R
 
 ## Compatibility
 
-DSH `>=0.2.2-rc.5 <0.3.0` (`engines.dsh`). Built against `@deepseek-ai/dsh-client-ui-approval` 0.2.2-rc.5.
+DSH `>=0.2.2-rc.5 <0.3.0` (`engines.dsh`), declared as `dsh.compatibility.dshReleases` → `0.2.2-rc.5: compatible` for plugin registries. Built against `@deepseek-ai/dsh-client-ui-approval` 0.2.2-rc.5.
 
 ## How it works
 

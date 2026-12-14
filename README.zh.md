@@ -39,7 +39,7 @@ dsh plugin add /path/to/approval-always
 
 ## 兼容性
 
-DSH `>=0.2.2-rc.5 <0.3.0`（`engines.dsh`），基于 `@deepseek-ai/dsh-client-ui-approval` 0.2.2-rc.5 实现。
+DSH `>=0.2.2-rc.5 <0.3.0`（`engines.dsh`），并在 `dsh.compatibility.dshReleases` 里逐版本声明 `0.2.2-rc.5: compatible`，供插件目录读取。基于 `@deepseek-ai/dsh-client-ui-approval` 0.2.2-rc.5 实现。
 
 ## 实现要点
 
