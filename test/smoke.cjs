@@ -3,13 +3,15 @@
  *
  * Runs on plain Node: it stubs the browser module loader, localStorage and
  * React, then checks the parts that are easy to break — registration shape,
- * chain selector, the stock-card call, the session flag and the auto answer.
+ * chain selector, the stock-card call (both the 0.2 `onAlways` contract and
+ * the 0.3 `remember` contract), the session mode and the automatic answer.
  */
 const assert = require('node:assert')
 const path = require('node:path')
 
 let factory = null
 const storage = new Map()
+const KEY = 'dsh.approvalAlways.s1'
 
 global.window = {
   __ModuleLoader__: {
@@ -30,6 +32,7 @@ const effects = []
 const React = {
   createElement: (type, props, ...children) => ({ type, props: { ...(props || {}), children } }),
   useEffect: (fn) => { effects.push(fn) },
+  useState: (initial) => [initial, () => {}],
   useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
   Component: class {
     constructor(props) { this.props = props }
@@ -55,6 +58,11 @@ const ctx = {
     register(namespace, dictionaries) {
       assert.strictEqual(namespace, 'approvalAlways')
       assert.strictEqual(Object.keys(dictionaries).length, 8)
+      // every dictionary must carry the same keys
+      const first = Object.keys(dictionaries.zh).sort().join(',')
+      for (const [name, dict] of Object.entries(dictionaries)) {
+        assert.strictEqual(Object.keys(dict).sort().join(','), first, 'dictionary ' + name + ' has a different key set')
+      }
       return () => {}
     },
     resolveText(reason) { return reason.en },
@@ -103,50 +111,93 @@ const baseProps = {
   resolveReason: (reason) => reason.en,
 }
 
-let cardInput = null
-const cardElement = ApprovalPanel({
-  ...baseProps,
-  renderFactorySlot(name, input) {
-    assert.strictEqual(name, 'conversation.approval.card')
-    cardInput = input
-    return { type: 'stock-card', props: input }
-  },
-})
-assert.ok(cardElement, 'panel must render something')
-assert.strictEqual(cardInput.requestKey, 'approval:1')
-assert.strictEqual(typeof cardInput.onAlways, 'function')
+function renderCard() {
+  let input = null
+  const element = ApprovalPanel({
+    ...baseProps,
+    renderFactorySlot(name, arg) {
+      assert.strictEqual(name, 'conversation.approval.card')
+      input = arg
+      return { type: 'stock-card', props: arg }
+    },
+  })
+  return { element, input }
+}
+
+storage.delete(KEY)
+let { element, input } = renderCard()
+assert.ok(element, 'panel must render something')
+assert.strictEqual(input.requestKey, 'approval:1')
+// 0.2.x card contract: a third button.
+assert.strictEqual(typeof input.onAlways, 'function')
+// 0.3.x card contract: a "remember" checkbox paired with both buttons.
+assert.ok(input.remember && typeof input.remember.onAllow === 'function' && typeof input.remember.onReject === 'function')
 
 // A missing or crashing stock card must degrade to the local decision row.
-storage.delete('dsh.approvalAlways.s1')
 const fallback = ApprovalPanel({
   ...baseProps,
   renderFactorySlot() { throw new Error('no factory') },
 })
 assert.ok(fallback && fallback.type.name === 'FallbackCard')
 
-// The third button: persist the session, then answer exactly once.
-cardInput.onAlways()
-assert.strictEqual(storage.get('dsh.approvalAlways.s1'), '1')
+// remember + allow: persist the session mode, then answer exactly once.
+input.remember.onAllow()
+assert.strictEqual(storage.get(KEY), 'allow')
 assert.deepStrictEqual(pending.answers, ['allowed-once'])
 
-// Flag on: the next request is answered without showing the card.
+// remember + reject: persist the deny mode, then reject exactly once.
+input.remember.onReject()
+assert.strictEqual(storage.get(KEY), 'deny')
+assert.deepStrictEqual(pending.answers, ['allowed-once', 'rejected'])
+
+// Auto mode (allow): the next request is answered without showing the card.
 effects.length = 0
-storage.set('dsh.approvalAlways.s1', '1')
+storage.set(KEY, 'allow')
 let cardOpened = false
-const autoElement = ApprovalPanel({
+let autoElement = ApprovalPanel({
   ...baseProps,
   renderFactorySlot() { cardOpened = true; return null },
 })
 for (const effect of effects) effect()
-assert.deepStrictEqual(pending.answers, ['allowed-once', 'allowed-once'])
+assert.deepStrictEqual(pending.answers, ['allowed-once', 'rejected', 'allowed-once'])
 assert.strictEqual(cardOpened, false)
 assert.strictEqual(autoElement.props.role, 'status')
 
-// The dock chip disappears again once the flag is cleared.
+// Auto mode (deny): the next request is rejected without showing the card.
+effects.length = 0
+storage.set(KEY, 'deny')
+autoElement = ApprovalPanel({
+  ...baseProps,
+  renderFactorySlot() { cardOpened = true; return null },
+})
+for (const effect of effects) effect()
+assert.deepStrictEqual(pending.answers, ['allowed-once', 'rejected', 'allowed-once', 'rejected'])
+assert.strictEqual(cardOpened, false)
+assert.strictEqual(autoElement.props.role, 'status')
+
+// The v1 flag value '1' still means allow.
+effects.length = 0
+storage.set(KEY, '1')
+ApprovalPanel({ ...baseProps, renderFactorySlot() { cardOpened = true; return null } })
+for (const effect of effects) effect()
+assert.strictEqual(pending.answers.at(-1), 'allowed-once')
+
+// The 0.2 third button still means remember allow.
+storage.delete(KEY)
+;({ input } = renderCard())
+input.onAlways()
+assert.strictEqual(storage.get(KEY), 'allow')
+assert.strictEqual(pending.answers.at(-1), 'allowed-once')
+
+// The dock chip shows the mode and disappears once cleared.
 const Chip = dock[0].component
 const chipProps = { sessionId: 's1', t: (key) => 'T:' + key }
-assert.strictEqual(typeof Chip(chipProps), 'object')
-storage.delete('dsh.approvalAlways.s1')
+const allowChip = Chip(chipProps)
+assert.ok(allowChip, 'chip must render while a mode is remembered')
+assert.strictEqual(allowChip.props.children[0], 'T:chipAllow')
+storage.set(KEY, 'deny')
+assert.strictEqual(Chip(chipProps).props.children[0], 'T:chipDeny')
+storage.delete(KEY)
 assert.strictEqual(Chip(chipProps), null)
 
 console.log('smoke: all assertions passed')

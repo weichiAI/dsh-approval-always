@@ -1,7 +1,7 @@
 {
   "name": "dsh-approval-always",
-  "version": "1.1.1",
-  "description": "Adds a session-scoped third choice to DeepSeek Harness tool-approval prompts: allow this and every later approval in the same conversation.",
+  "version": "1.2.0",
+  "description": "Conversation-scoped remembered decisions for DeepSeek Harness tool-approval prompts: allow (or reject) this and every later approval in the same conversation.",
   "type": "module",
   "license": "MIT",
   "author": "weichiAI",
@@ -21,10 +21,10 @@
     "productivity"
   ],
   "engines": {
-    "dsh": ">=0.2.2-rc.5 <0.3.0"
+    "dsh": ">=0.2.2-rc.5 <0.4.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh": "^0.2.2-rc.5"
+    "@deepseek-ai/dsh": ">=0.2.2-rc.5 <0.4.0"
   },
   "exports": {
     ".": "./index.js",
@@ -48,7 +48,8 @@
   "dsh": {
     "compatibility": {
       "dshReleases": {
-        "0.2.2-rc.5": "compatible"
+        "0.2.2-rc.5": "compatible",
+        "0.3.0-rc.4": "compatible"
       }
     },
     "bundle": {
